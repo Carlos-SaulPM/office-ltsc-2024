@@ -1,61 +1,79 @@
 @echo off
-:: Se asegura de estar en el directorio donde se ejecuta el script (la carpeta %TEMP%)
-cd /d "%~dp0"
+setlocal EnableDelayedExpansion
+
+:: ---------------------------------------------------
+:: 0. VERIFICACIÓN DE PERMISOS DE ADMINISTRADOR
+:: ---------------------------------------------------
+:: Intentamos escribir en una zona de sistema para probar permisos
+net session >nul 2>&1
+if %errorLevel% == 0 (
+    echo [OK] Permisos de Administrador confirmados.
+) else (
+    echo [!] El script no tiene permisos de Administrador.
+    echo [!] Solicitando elevacion de privilegios...
+    
+    :: Se relanza el script actual usando PowerShell con el verbo RunAs
+    powershell -Command "Start-Process cmd -ArgumentList '/c, %~f0' -Verb RunAs"
+    exit /b
+)
+
+:: ---------------------------------------------------
+:: PREPARACIÓN DEL ENTORNO
+:: ---------------------------------------------------
+:: Nos movemos al directorio temporal correcto
+cd /d "%TEMP%"
+
+:: Crear una carpeta dedicada para evitar conflictos con otros archivos setup.exe
+if not exist "InstallOffice2024" mkdir "InstallOffice2024"
+cd "InstallOffice2024"
 
 echo "Descargando Herramienta de Implementacion de Office (ODT)..."
 curl -L -o setup.exe "https://officecdn.microsoft.com/pr/wsus/setup.exe"
 
 echo "Descargando archivo de configuracion..."
+:: Asegúrate de que este link apunte a tu archivo RAW actualizado en GitHub
 curl -L -o config.xml "https://raw.githubusercontent.com/Carlos-SaulPM/office-ltsc-2024/main/config.xml"
 
-:: 1. INSTALACION DE OFFICE
-echo "Iniciando instalacion de Office... Esto puede tardar varios minutos."
-echo "La instalacion se esta realizando en segundo plano. Por favor, espere..."
+:: ---------------------------------------------------
+:: 1. INSTALACIÓN DE OFFICE
+:: ---------------------------------------------------
+echo.
+echo "Iniciando instalacion de Office LTSC 2024..."
+echo "IMPORTANTE: Si la configuracion esta en modo 'None', no veras ventanas."
+echo "Por favor espera a que este script continue..."
+echo.
+
+:: Ejecutamos el setup. Si falla, mostramos el código de error.
 start /wait setup.exe /configure config.xml
 
-:: ---------------------------------------------------
-:: 2. SECCION DE ACTIVACION
-:: ---------------------------------------------------
-echo "Instalacion de Office finalizada."
-echo "Iniciando script de activacion..."
-echo "---"
-echo "--- POR FAVOR, INTERACTUA CON LA VENTANA QUE SE ABRIRA ---"
-echo "---"
-echo "Presiona las opciones que necesites (ej. 2 y luego 1)"
-echo "Esta ventana esperara hasta que el proceso de activacion termine."
-echo "---"
-
-:: Ejecuta el script de PowerShell y espera a que termine
-powershell -ExecutionPolicy Bypass -Command "irm https://get.activated.win | iex"
-
-:: El script .bat se pausara aqui hasta que el usuario cierre la ventana de PowerShell
-
-
-:: ---------------------------------------------------
-:: 3. SECCION DE LIMPIEZA
-:: ---------------------------------------------------
-echo "Proceso de activacion finalizado. Limpiando archivos temporales de Office..."
-
-:: 3.1. Borra el instalador
-if exist setup.exe (
-    del setup.exe
-    echo "setup.exe eliminado."
+if %ERRORLEVEL% EQU 0 (
+    echo [EXITO] La instalacion de Office parece haber terminado correctamente.
+) else (
+    echo [ERROR] Hubo un problema con la instalacion. Codigo de error: %ERRORLEVEL%
+    echo Posibles causas: Espacio en disco, internet inestable o conflicto con otra version de Office.
+    pause
 )
 
-:: 3.2. Borra el archivo de configuracion
-if exist config.xml (
-    del config.xml
-    echo "config.xml eliminado."
-)
+:: ---------------------------------------------------
+:: 2. SECCIÓN DE ACTIVACIÓN
+:: ---------------------------------------------------
+echo.
+echo "Iniciando script de activacion (MAS)..."
+echo "Se abrira una ventana de PowerShell. Sigue las instrucciones ahi."
+echo.
 
-:: 3.3. Borra la carpeta "Office" que descarga el ODT
-if exist "Office" (
-    rd /s /q "Office"
-    echo "Carpeta de instalacion 'Office' eliminada."
-)
+:: El script de activación también necesita permisos, pero ya los tenemos heredados
+powershell -Command "irm https://get.activated.win | iex"
 
-echo "Limpieza finalizada. Esta ventana se cerrara en 5 segundos..."
+:: ---------------------------------------------------
+:: 3. LIMPIEZA
+:: ---------------------------------------------------
+echo.
+echo "Limpiando archivos temporales..."
+cd ..
+:: Borramos la carpeta contenedora completa
+rd /s /q "InstallOffice2024"
+
+echo "Listo. La ventana se cerrara en 5 segundos."
 timeout /t 5 /nobreak > nul
-
-:: 3.4. Borra el propio script .bat al salir
-(goto) 2>nul & del "%~f0"
+exit
