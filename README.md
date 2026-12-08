@@ -11,7 +11,7 @@ Script para Windows que instala Office LTSC 2024 (64 bits) mediante el Office De
 
 ## Uso rápido
 
-En PowerShell:
+Abre PowerShell (no hace falta como administrador) y pega:
 
 ```powershell
 $bat = Join-Path $env:TEMP 'batOffice.bat'
@@ -20,7 +20,7 @@ Invoke-WebRequest -Uri 'https://raw.githubusercontent.com/Carlos-SaulPM/office-l
 Remove-Item -LiteralPath $bat -Force
 ```
 
-También puedes descargar `batOffice.bat` y ejecutarlo con doble clic.
+Sigue las preguntas que aparecen en pantalla. También puedes descargar `batOffice.bat` y ejecutarlo con doble clic.
 
 ## Qué instala
 
@@ -44,6 +44,8 @@ Durante la ejecución puedes añadir extras:
 
 Introduce el número de cada app y pulsa `0` para terminar. Si no eliges ninguna, se instala solo el paquete básico.
 
+> El instalador usa `<RemoveMSI />`: desinstala versiones anteriores de Office instaladas con MSI. Tenlo en cuenta antes de ejecutarlo.
+
 ## Activación
 
 Al final, si la instalación terminó correctamente, el script pregunta si quieres ejecutar la activación. Por defecto **no** se ejecuta.
@@ -63,16 +65,9 @@ Si usas el comando de uso rápido, el lanzador `%TEMP%\batOffice.bat` también s
 
 Los logs de Office se conservan en `%TEMP%` por si necesitas revisarlos.
 
-## Personalización
+## Si algo falla
 
-La configuración base está en [`config.xml`](config.xml). El script la descarga desde la rama `main` y, si eliges extras, genera una copia temporal `config.local.xml` quitando los `<ExcludeApp>` correspondientes. El `config.xml` del repositorio no se modifica.
-
-Si quieres cambiar el idioma, la edición o las apps por defecto, edita `config.xml` y sube el cambio a `main`.
-
-> `<RemoveMSI />` desinstala versiones anteriores de Office instaladas con MSI. Tenlo en cuenta antes de ejecutar el script.
-
-## Notas
-
-- `setup.exe` se descarga desde el CDN oficial de Microsoft y se valida antes de continuar.
+- Comprueba la conexión a internet y el espacio libre en disco.
+- Cierra cualquier instalador de Office que esté abierto.
+- Revisa los logs de Office en `%TEMP%`.
 - Si la instalación falla, no se ofrece la activación.
-- El script devuelve un código de salida distinto de cero si algo falla.
