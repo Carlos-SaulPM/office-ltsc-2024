@@ -1,2 +1,5 @@
-*.bat text eol=crlf
-*.cmd text eol=crlf
+# Los .bat/.cmd se guardan con CRLF real en el repositorio (sin normalizar a LF),
+# porque se descargan directamente desde raw.githubusercontent.com y cmd.exe
+# falla con codigo 255 si el archivo llega con line endings LF.
+*.bat -text whitespace=cr-at-eol
+*.cmd -text whitespace=cr-at-eol
